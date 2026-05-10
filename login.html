@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Condemned Force</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- ✅ FIX: Gunakan versi yang stabil dan expose global dengan benar -->
+  <script src="https://unpkg.com/framer-motion@10.16.4/dist/framer-motion.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            abyss: { 950: '#050505', 900: '#0a0a0a', 800: '#111111', 700: '#1a1a1a', 600: '#252525', 500: '#333333' },
+            flame: { gold:'#FBBF24', amber:'#F59E0B', red:'#EF4444', crimson:'#DC2626', orange:'#F97316', yellow:'#FDE047' }
+          },
+          fontFamily: { 
+            heading: ['Space Grotesk', 'sans-serif'], 
+            body: ['JetBrains Mono', 'monospace'],
+            display: ['Space Grotesk', 'sans-serif'] 
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      background: #050505; 
+      color: #e2e8f0; 
+      font-family: 'JetBrains Mono', monospace; 
+      overflow-x: hidden; 
+      min-height: 100vh;
+    }
+    
+    .text-fire { background: linear-gradient(135deg, #FBBF24, #F59E0B, #EF4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    
+    .grid-bg { background-image: linear-gradient(rgba(251,191,36,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(251,191,36,.025) 1px, transparent 1px); background-size: 50px 50px; }
+    
+    .glass { background: rgba(17,17,17,.88); backdrop-filter: blur(20px); border: 1px solid rgba(251,191,36,.1); box-shadow: 0 0 60px rgba(239,68,68,.05), 0 25px 50px rgba(0,0,0,.6), inset 0 1px 0 rgba(251,191,36,.03); }
+    
+    .input-dark { background: rgba(12,12,12,.85); border: 1px solid rgba(251,191,36,.15); color: #E2E8F0; transition: all 0.3s ease; font-family: 'JetBrains Mono', monospace; }
+    .input-dark:focus { border-color: #FBBF24; box-shadow: 0 0 20px rgba(251,191,36,.15); outline: none; background: rgba(5,5,5,1); }
+    .input-dark::placeholder { color: #64748B; }
+    .input-dark:disabled { opacity: 0.5; cursor: not-allowed; }
+    
+    .btn-fire {   
+      position: relative; background: linear-gradient(135deg, #FBBF24, #EF4444);   
+      border: none; color: black; padding: 14px 20px; border-radius: 14px;   
+      cursor: pointer; font-weight: 700; transition: all 0.3s ease; width: 100%;   
+      overflow: hidden; z-index: 1; font-family: 'Space Grotesk', sans-serif;
+      box-shadow: 0 0 20px rgba(251,191,36,.35);
+    }  
+    .btn-fire::before {   
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;   
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent);   
+      transition: 0.5s; z-index: -1;   
+    }  
+    .btn-fire:hover::before { left: 100%; }  
+    .btn-fire:hover { transform: translateY(-3px); box-shadow: 0 10px 35px rgba(251,191,36,.5); }
+    .btn-fire:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+  
+    .btn-secondary {
+      background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.25);
+      color: #FBBF24; transition: all 0.3s; font-family: 'JetBrains Mono', monospace;
+    }
+    .btn-secondary:hover { background: rgba(239,68,68,.1); border-color: rgba(239,68,68,.45); color: #EF4444; box-shadow: 0 0 15px rgba(239,68,68,.15); }
+    .btn-secondary:disabled { opacity: 0.4; cursor: not-allowed; }
+      
+    @keyframes bFire { 0%, 100% { border-color: rgba(251,191,36,.25); box-shadow: 0 0 20px rgba(251,191,36,.1); } 50% { border-color: rgba(239,68,68,.35); box-shadow: 0 0 30px rgba(239,68,68,.15); } }
+    .neon-border { animation: bFire 3s ease-in-out infinite; }
+    
+    @keyframes ringRotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    
+    .glow-line { height: 1px; background: linear-gradient(90deg, transparent, #FBBF24, #EF4444, transparent); opacity: 0.35; }
+    
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #050505; }
+    ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #FBBF24, #EF4444); border-radius: 10px; }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .neon-border { animation: none; }
+      .btn-fire:hover { transform: none; }
+    }
+  </style>
+</head>
+<body class="grid-bg">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ✅ FIX: Destructure dari window.Motion (namespace framer-motion via CDN)
+    const { motion, AnimatePresence } = window.Motion;
+
+    const sanitizeInput = (str) => {
+      if (typeof str !== 'string') return '';
+      return str.replace(/</g, "").replace(/>/g, "").replace(/"/g, "").replace(/'/g, "");
+    };
+
+    // ===== PARTICLE BACKGROUND =====
+    const BgCanvas = () => {
+      const c = useRef(null);
+      useEffect(() => {
+        const cv = c.current; if(!cv) return;
+        const ctx = cv.getContext('2d');
+        let af, pts = [];
+        const rs = () => {
+          cv.width = innerWidth; cv.height = innerHeight; pts = [];
+          const n = Math.min(50, Math.floor(cv.width * cv.height / 20000));
+          for(let i=0; i<n; i++) pts.push({ x: Math.random()*cv.width, y: Math.random()*cv.height, s: Math.random()*2+.5, sx: (Math.random()-.5)*.5, sy: (Math.random()-.5)*.5, c: ['#FBBF24','#EF4444','#F59E0B','#F97316'][~~(Math.random()*4)], a: Math.random()*.3+.1 })
+        };
+        const dr = () => {
+          ctx.clearRect(0,0,cv.width,cv.height);
+          pts.forEach((p,i) => {
+            p.x += p.sx; p.y += p.sy;
+            if(p.x<0)p.x=cv.width; if(p.x>cv.width)p.x=0;
+            if(p.y<0)p.y=cv.height; if(p.y>cv.height)p.y=0;
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.s,0,Math.PI*2); ctx.fillStyle=p.c; ctx.globalAlpha=p.a; ctx.fill();
+            for(let j=i+1;j<pts.length;j++){
+              const q=pts[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
+              if(d<120){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=p.c;ctx.globalAlpha=(1-d/120)*.08;ctx.lineWidth=.5;ctx.stroke()}
+            }
+          });
+          ctx.globalAlpha=1; af=requestAnimationFrame(dr);
+        };
+        rs(); dr();
+        addEventListener('resize', rs);
+        return () => { cancelAnimationFrame(af); removeEventListener('resize', rs); }
+      }, []);
+      return <canvas ref={c} className="fixed inset-0 pointer-events-none z-0"/>
+    };
+
+    // ===== AUTH PAGE =====
+    const AuthPage = () => {
+      const [mode, setMode] = useState('login');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [name, setName] = useState('');
+      const [otp, setOtp] = useState('');
+      const [error, setError] = useState('');
+      const [success, setSuccess] = useState('');
+      const [loading, setLoading] = useState(false);
+      const [showPass, setShowPass] = useState(false);
+      const [otpSent, setOtpSent] = useState(false);
+
+      useEffect(() => {
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        if (token && role) {
+          window.location.href = role === 'admin' ? '/admin' : '/buyer';
+        }
+      }, []);
+
+      useEffect(() => {
+        setError(''); setSuccess(''); setOtpSent(false); setOtp('');
+      }, [mode]);
+
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        if (!email || !password) return setError('Email dan password wajib diisi');
+        if (password.length < 6) return setError('Password minimal 6 karakter');
+        setLoading(true); setError('');
+        try {
+          const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: sanitizeInput(email), password }) });
+          const json = await res.json();
+          if (res.status === 429) {
+            setError(json.error || 'Terlalu banyak percobaan. Coba lagi nanti.');
+            setLoading(false);
+            return;
+          }
+          if (!json.status) { setError(json.error || 'Login gagal'); }
+          else { 
+            localStorage.setItem('token', json.token); 
+            localStorage.setItem('role', json.role); 
+            window.location.href = json.role === 'admin' ? '/admin' : '/buyer';
+          }
+        } catch (err) { setError('Gagal menghubungi server.'); }
+        finally { setLoading(false); }
+      };
+
+      const handleSendOtp = async () => {
+        if (!email) return setError('Masukkan Email terlebih dahulu');
+        if (!name) return setError('Masukkan Nama terlebih dahulu');
+        setLoading(true); setError(''); setSuccess('');
+        try {
+          const res = await fetch('/api/auth/request-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: sanitizeInput(email), name: sanitizeInput(name) }) });
+          const json = await res.json();
+          if (json.status) { setSuccess('Kode verifikasi telah dikirim ke email Anda dari CONDEMNED FORCE. Cek folder Spam jika tidak ada di Inbox.'); setOtpSent(true); }
+          else { setError(json.error || 'Gagal mengirim kode'); }
+        } catch (err) { setError('Gagal menghubungi server email.'); }
+        finally { setLoading(false); }
+      };
+
+      const handleRegister = async (e) => {
+        e.preventDefault();
+        if (!email || !password || !name || !otp) return setError('Semua field wajib diisi');
+        if (password.length < 6) return setError('Password minimal 6 karakter');
+        setLoading(true); setError('');
+        try {
+          const res = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: sanitizeInput(name), email: sanitizeInput(email), password, otp }) });
+          const json = await res.json();
+          if (json.status) { setSuccess('Registrasi berhasil! Silakan login.'); setTimeout(() => setMode('login'), 2000); }
+          else { setError(json.error || 'Registrasi gagal'); }
+        } catch (err) { setError('Server error'); }
+        finally { setLoading(false); }
+      };
+
+      return (
+        <div className="relative min-h-screen flex items-center justify-center p-4">
+          <BgCanvas />
+
+          <motion.div   
+            initial={{ opacity: 0, scale: 0.9, y: 50 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.8, type: 'spring' }}
+            className="relative z-10 w-full max-w-md"
+          >
+            <div className="glass rounded-3xl p-8 neon-border relative overflow-hidden">
+              
+              <div className="absolute top-0 right-0 w-40 h-40 bg-flame-gold/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl pointer-events-none"></div>
+              <div className="absolute bottom-0 left-0 w-32 h-32 bg-flame-red/5 rounded-full translate-y-1/2 -translate-x-1/2 blur-3xl pointer-events-none"></div>
+              
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-flame-gold to-flame-red opacity-60"></div>
+  
+              <div className="relative z-10">
+                <div className="text-center mb-8">
+                  <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                    className="inline-block relative mb-4">
+                    <div className="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-flame-gold/15 to-flame-red/15 border border-flame-gold/20 flex items-center justify-center shadow-[0_0_30px_rgba(251,191,36,0.15)]">
+                      <span className="text-4xl">🔥</span>
+                    </div>
+                    <div className="absolute inset-[-8px] border border-flame-gold/20 rounded-2xl" style={{ animation: 'ringRotate 12s linear infinite' }}></div>
+                    <div className="absolute inset-[-16px] border border-flame-red/10 rounded-3xl" style={{ animation: 'ringRotate 18s linear infinite reverse' }}></div>
+                  </motion.div>
+                  <h1 className="text-3xl font-heading font-extrabold text-fire tracking-tight">
+                    CONDEMNED FORCE
+                  </h1>
+                  <p className="text-slate-500 text-xs mt-2 tracking-[0.25em] uppercase font-heading">
+                    {mode === 'login' ? 'Secure Authentication' : 'Create New Account'}
+                  </p>
+                </div>
+  
+                {/* Login Form */}
+                {mode === 'login' && (
+                  <motion.form 
+                    key="login-form"
+                    initial={{ opacity: 0, x: -40 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 40 }}
+                    onSubmit={handleLogin} className="space-y-5"
+                  >
+                    <div>
+                      <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Email Address</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-flame-gold transition-colors">
+                          <i className="fas fa-envelope text-sm"></i>
+                        </div>
+                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                          className="w-full py-3.5 pl-11 pr-4 rounded-xl input-dark text-sm"
+                          placeholder="name@example.com" autoComplete="email"
+                        />
+                      </div>
+                    </div>
+  
+                    <div>
+                      <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Password</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-flame-gold transition-colors">
+                          <i className="fas fa-key text-sm"></i>
+                        </div>
+                        <input type={showPass ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+                          className="w-full py-3.5 pl-11 pr-12 rounded-xl input-dark text-sm"
+                          placeholder="Min. 6 karakter" autoComplete="current-password"
+                        />
+                        <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-flame-red transition-colors">
+                          <i className={`fas ${showPass ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                        </button>
+                      </div>
+                    </div>
+  
+                    <AnimatePresence>
+                      {error && (
+                        <motion.p key="err" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                          className="text-flame-red text-xs text-center bg-flame-red/10 border border-flame-red/20 p-3 rounded-xl flex items-center justify-center gap-2">
+                          <i className="fas fa-exclamation-triangle"></i> {error}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+  
+                    <motion.button type="submit" disabled={loading} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                      className="btn-fire py-3.5 mt-2 flex items-center justify-center gap-2 tracking-[0.15em] text-sm">
+                      {loading ? <><i className="fas fa-spinner fa-spin"></i><span>Verifying...</span></> : <><span>ACCESS SYSTEM</span><i className="fas fa-arrow-right"></i></>}
+                    </motion.button>
+                  </motion.form>
+                )}
+
+                {/* Register Form */}
+                {mode === 'register' && (
+                  <motion.form 
+                    key="register-form"
+                    initial={{ opacity: 0, x: 40 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -40 }}
+                    onSubmit={handleRegister} className="space-y-4"
+                  >
+                    <div>
+                      <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Nama Lengkap</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-flame-gold transition-colors">
+                          <i className="fas fa-user text-sm"></i>
+                        </div>
+                        <input type="text" value={name} onChange={(e) => setName(e.target.value)}
+                          className="w-full py-3.5 pl-11 pr-4 rounded-xl input-dark text-sm"
+                          placeholder="John Doe"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Email Address</label>
+                      <div className="flex gap-2">
+                        <div className="relative group flex-1">
+                          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-flame-gold transition-colors">
+                            <i className="fas fa-envelope text-sm"></i>
+                          </div>
+                          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={otpSent}
+                            className="w-full py-3.5 pl-11 pr-4 rounded-xl input-dark text-sm"
+                            placeholder="name@example.com"
+                          />
+                        </div>
+                        <button type="button" onClick={handleSendOtp} disabled={loading || otpSent}
+                          className="btn-secondary px-4 rounded-xl whitespace-nowrap text-xs font-semibold flex items-center gap-1.5">
+                          {otpSent ? <><i className="fas fa-check"></i> Terkirim</> : <><i className="fas fa-paper-plane"></i> Kirim Kode</>}
+                        </button>
+                      </div>
+                    </div>
+
+                    <AnimatePresence>
+                      {otpSent && (
+                        <motion.div key="otp-field" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                          <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Kode Verifikasi</label>
+                          <div className="relative group">
+                            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-flame-red">
+                              <i className="fas fa-shield-virus text-sm"></i>
+                            </div>
+                            <input type="text" value={otp} onChange={(e) => setOtp(e.target.value)}
+                              className="w-full py-3.5 pl-11 pr-4 rounded-xl input-dark text-sm tracking-[0.3em] text-center font-mono"
+                              placeholder="XXXXXX" maxLength="6"
+                            />
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div>
+                      <label className="text-xs text-slate-500 mb-2 block ml-1 uppercase tracking-wider">Password</label>
+                      <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500 group-focus-within:text-flame-gold transition-colors">
+                          <i className="fas fa-key text-sm"></i>
+                        </div>
+                        <input type={showPass ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)}
+                          className="w-full py-3.5 pl-11 pr-12 rounded-xl input-dark text-sm"
+                          placeholder="Min. 6 karakter"
+                        />
+                        <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-flame-red transition-colors">
+                          <i className={`fas ${showPass ? 'fa-eye-slash' : 'fa-eye'} text-sm`}></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <AnimatePresence>
+                      {error && (
+                        <motion.p key="err" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                          className="text-flame-red text-xs text-center bg-flame-red/10 border border-flame-red/20 p-3 rounded-xl flex items-center justify-center gap-2">
+                          <i className="fas fa-exclamation-triangle"></i> {error}
+                        </motion.p>
+                      )}
+                      {success && (
+                        <motion.p key="suc" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+                          className="text-emerald-400 text-xs text-center bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-xl flex items-center justify-center gap-2">
+                          <i className="fas fa-check-circle"></i> {success}
+                        </motion.p>
+                      )}
+                    </AnimatePresence>
+
+                    <motion.button type="submit" disabled={loading || !otpSent} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+                      className="btn-fire py-3.5 mt-2 flex items-center justify-center gap-2 tracking-[0.15em] text-sm">
+                      {loading ? <><i className="fas fa-spinner fa-spin"></i><span>Processing...</span></> : <><span>CREATE ACCOUNT</span><i className="fas fa-user-plus"></i></>}
+                    </motion.button>
+                  </motion.form>
+                )}
+
+                {/* Switch Mode */}
+                <div className="mt-6 text-center relative">
+                  <div className="absolute inset-x-0 top-1/2 glow-line"></div>
+                  <button onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
+                    className="relative z-10 bg-abyss-800/80 px-5 py-2 rounded-full text-slate-500 hover:text-flame-gold text-xs transition-colors border border-flame-gold/10 hover:border-flame-gold/30 font-heading">
+                    {mode === 'login' ? 'Belum punya akun? Daftar disini' : 'Sudah punya akun? Login disini'}
+                  </button>
+                </div>
+                  
+                <div className="mt-8 text-center">
+                  <p className="text-slate-500 text-[10px] tracking-[0.2em] opacity-50 font-heading">
+                    POWERED BY CONDEMNED FORCE TECHNOLOGY
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="glow-line mt-4 rounded-full"></div>
+              
+          </motion.div>
+        </div>
+      );
+    };
+  
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<AuthPage />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reseller Bot WA - Condemned Force</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            abyss: { 950: '#050505', 900: '#0a0a0a', 800: '#111111', 700: '#1a1a1a', 600: '#252525', 500: '#333333' },
+            flame: { gold:'#FBBF24',amber:'#F59E0B',red:'#EF4444',crimson:'#DC2626',orange:'#F97316',yellow:'#FDE047' }
+          },
+          fontFamily: { mono:['JetBrains Mono','monospace'], display:['Space Grotesk','sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#050505;color:#e2e8f0;font-family:'JetBrains Mono',monospace;overflow-x:hidden;min-height:100vh}
+    .text-fire{background:linear-gradient(135deg,#FBBF24,#F59E0B,#EF4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .grid-bg{background-image:linear-gradient(rgba(251,191,36,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(251,191,36,.025) 1px,transparent 1px);background-size:50px 50px}
+    .glass{background:rgba(17,17,17,.88);backdrop-filter:blur(20px);border:1px solid rgba(251,191,36,.1);box-shadow:0 0 60px rgba(239,68,68,.05),0 25px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(251,191,36,.03)}
+    .panel{background:linear-gradient(180deg,rgba(17,17,17,.95),rgba(5,5,5,.95));border:1px solid rgba(255,255,255,.04);box-shadow:0 10px 35px rgba(0,0,0,.4)}
+    @keyframes bFire{0%,100%{border-color:rgba(251,191,36,.25);box-shadow:0 0 20px rgba(251,191,36,.1)}50%{border-color:rgba(239,68,68,.35);box-shadow:0 0 30px rgba(239,68,68,.15)}}
+    .neon{animation:bFire 3s ease-in-out infinite}
+    .neon-border{border:1px solid rgba(251,191,36,.2);box-shadow:0 0 25px rgba(251,191,36,.05)}
+    @keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}.flt{animation:fl 4s ease-in-out infinite}
+    .btn-g{position:relative;overflow:hidden;transition:all .3s}.btn-g::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transition:.5s}.btn-g:hover::before{left:100%}.btn-g:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(251,191,36,.3)}
+    ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:#0a0a0a}::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#FBBF24,#EF4444);border-radius:3px}
+    .inp{background:rgba(12,12,12,.85);border:1px solid rgba(251,191,36,.15);transition:all .3s}.inp:focus{border-color:#FBBF24;box-shadow:0 0 20px rgba(251,191,36,.15);outline:none}
+    .sidebar{transition:width 0.3s ease,transform 0.3s ease}
+    .sidebar.closed{width:80px}
+    .sidebar.open{width:260px}
+    .sidebar-label{transition:opacity 0.2s ease;overflow:hidden;white-space:nowrap}
+    .sidebar.closed .sidebar-label{opacity:0;width:0;pointer-events:none;position:absolute}
+    .sidebar.open .sidebar-label{opacity:1;width:auto;position:static}
+    .nav-item{transition:all 0.2s ease;border-left:3px solid transparent}
+    .nav-item.active{background:rgba(251,191,36,.1);border-left-color:#FBBF24;color:white}
+    .nav-item:not(.active):hover{background:rgba(255,255,255,.03);color:#FBBF24}
+    .hover-lift{transition:all .3s ease}.hover-lift:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(251,191,36,.1)}
+    @keyframes confetti{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+    .confetti-piece{position:absolute;width:10px;height:10px;top:-10px;animation:confetti 3s linear forwards}
+    @keyframes popIn{0%{transform:scale(0);opacity:0}50%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}.pop-in{animation:popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275) forwards}
+    @media(max-width:768px){
+      .sidebar.open{transform:translateX(0);position:fixed;z-index:50;height:100vh}
+      .sidebar.closed{transform:translateX(-100%);position:fixed;z-index:50;height:100vh;width:260px}
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}
+    .modal-overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.8);backdrop-filter:blur(4px)}
+    .modal-box{background:rgba(17,17,17,.95);border:1px solid rgba(251,191,36,.1);border-radius:1.5rem;padding:1.5rem;width:100%;max-width:28rem;box-shadow:0 25px 50px rgba(0,0,0,.6)}
+    .search-wrapper{position:relative;display:flex;align-items:center}
+    .search-icon{position:absolute;left:14px;color:#64748b;pointer-events:none;z-index:1}
+    .search-input{width:100%;padding:12px 40px 12px 44px;border-radius:12px;font-size:14px;color:white;background:rgba(12,12,12,.9);border:1px solid rgba(251,191,36,.15);transition:all .3s}
+    .search-input:focus{border-color:#FBBF24;box-shadow:0 0 20px rgba(251,191,36,.15);outline:none}
+    .search-clear{position:absolute;right:12px;background:none;border:none;color:#64748b;cursor:pointer;padding:4px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:color .2s}
+    .search-clear:hover{color:#f87171}
+    .history-table{width:100%;border-collapse:separate;border-spacing:0}
+    .history-table th{padding:16px;text-align:left;font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.05em;font-weight:600;background:rgba(17,17,17,.5);border-bottom:1px solid #1a1a1a}
+    .history-table td{padding:16px;font-size:13px;border-bottom:1px solid #111111;vertical-align:middle}
+    .history-table tr:hover td{background:rgba(251,191,36,.02)}
+    .history-card{background:rgba(17,17,17,.7);border:1px solid #1a1a1a;border-radius:12px;padding:16px;margin-bottom:12px}
+    .status-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:9999px;font-size:11px;font-weight:700;letter-spacing:.02em}
+  </style>
+</head>
+<body class="grid-bg">
+<div id="root"></div>
+<script type="text/babel">
+const {useState, useEffect, useRef, useMemo} = React;
+
+/* ===== TOAST CONTEXT ===== */
+const ToastCtx = React.createContext();
+const ToastProvider = ({children}) => {
+  const [toasts, setToasts] = useState([]);
+  const add = (msg, type='info') => {
+    const id = Date.now() + Math.random();
+    setToasts(p => [...p, {id, msg, type}]);
+    setTimeout(() => setToasts(p => p.filter(t => t.id !== id)), 4000);
+  };
+  return (
+    <ToastCtx.Provider value={{add}}>
+      {children}
+      <div style={{position:'fixed',top:'80px',right:'16px',zIndex:200,display:'flex',flexDirection:'column',gap:'8px',maxWidth:'320px'}}>
+        {toasts.map(t => (
+          <div key={t.id} style={{
+            padding:'12px 16px',borderRadius:'12px',fontSize:'14px',fontWeight:600,
+            background: t.type==='ok' ? 'rgba(6,78,59,.95)' : t.type==='err' ? 'rgba(127,29,29,.95)' : t.type==='vip' ? 'rgba(120,53,15,.9)' : 'rgba(8,47,73,.9)',
+            border: `1px solid ${t.type==='ok' ? 'rgba(52,211,153,.4)' : t.type==='err' ? 'rgba(239,68,68,.4)' : t.type==='vip' ? 'rgba(251,191,36,.4)' : 'rgba(34,211,238,.4)'}`,
+            color: t.type==='ok' ? '#6ee7b7' : t.type==='err' ? '#fca5a5' : t.type==='vip' ? '#FBBF24' : '#67e8f9',
+            animation:'slideIn .3s ease',backdropFilter:'blur(8px)'
+          }}>{t.msg}</div>
+        ))}
+      </div>
+      <style>{`@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}`}</style>
+    </ToastCtx.Provider>
+  );
+};
+const useToast = () => React.useContext(ToastCtx);
+
+/* ===== SOUND HOOK ===== */
+const useSound = () => {
+  const r = useRef(null);
+  return {
+    play: () => {
+      try {
+        if (!r.current) r.current = new (window.AudioContext || window.webkitAudioContext)();
+        const c = r.current, o = c.createOscillator(), g = c.createGain();
+        o.connect(g); g.connect(c.destination);
+        o.type = 'sine';
+        o.frequency.setValueAtTime(800, c.currentTime);
+        o.frequency.exponentialRampToValueAtTime(400, c.currentTime + .1);
+        g.gain.setValueAtTime(.06, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .1);
+        o.start(c.currentTime); o.stop(c.currentTime + .1);
+      } catch(e) {}
+    }
+  };
+};
+
+const AVA = [
+  'https://api.dicebear.com/7.x/bottts/svg?seed=Admin1&backgroundColor=050505',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=CyberLord&backgroundColor=050505',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=DarkMaster&backgroundColor=050505',
+  'https://api.dicebear.com/7.x/bottts/svg?seed=ZeroX&backgroundColor=050505'
+];
+
+/* ===== BACKGROUND CANVAS ===== */
+const BgCanvas = () => {
+  const c = useRef(null);
+  useEffect(() => {
+    const cv = c.current; if (!cv) return;
+    const ctx = cv.getContext('2d'); let af, pts = [];
+    const rs = () => {
+      cv.width = window.innerWidth; cv.height = window.innerHeight; pts = [];
+      const n = Math.min(50, Math.floor(cv.width * cv.height / 20000));
+      for (let i = 0; i < n; i++) pts.push({x:Math.random()*cv.width, y:Math.random()*cv.height, s:Math.random()*2+.5, sx:(Math.random()-.5)*.5, sy:(Math.random()-.5)*.5, c:['#FBBF24','#EF4444','#F59E0B','#F97316'][~~(Math.random()*4)], a:Math.random()*.3+.1});
+    };
+    const dr = () => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      pts.forEach((p, i) => {
+        p.x += p.sx; p.y += p.sy;
+        if (p.x < 0) p.x = cv.width; if (p.x > cv.width) p.x = 0;
+        if (p.y < 0) p.y = cv.height; if (p.y > cv.height) p.y = 0;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI*2);
+        ctx.fillStyle = p.c; ctx.globalAlpha = p.a; ctx.fill();
+        for (let j = i+1; j < pts.length; j++) {
+          const q = pts[j], dx = p.x-q.x, dy = p.y-q.y, d = Math.sqrt(dx*dx+dy*dy);
+          if (d < 120) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.strokeStyle = p.c; ctx.globalAlpha = (1-d/120)*.08; ctx.lineWidth = .5; ctx.stroke(); }
+        }
+      }); ctx.globalAlpha = 1; af = requestAnimationFrame(dr);
+    };
+    rs(); dr(); window.addEventListener('resize', rs);
+    return () => { cancelAnimationFrame(af); window.removeEventListener('resize', rs); };
+  }, []);
+  return <canvas ref={c} style={{position:'fixed',inset:0,pointerEvents:'none',zIndex:0}}/>;
+};
+
+/* FIX: Ico component - removed unused cls prop */
+const Ico = ({d, size=20}) => (
+  <svg style={{width:size,height:size,flexShrink:0}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d}/>
+  </svg>
+);
+
+/* ===== MODAL COMPONENTS ===== */
+const ConfirmModal = ({open, onClose, onConfirm, title, msg, btnText="Ya"}) => {
+  if (!open) return null;
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box neon" onClick={e => e.stopPropagation()}>
+        <h3 style={{fontSize:'18px',fontWeight:700,marginBottom:'8px'}} className="text-fire font-display">{title}</h3>
+        <p style={{fontSize:'14px',color:'#94a3b8',marginBottom:'24px',lineHeight:1.5}}>{msg}</p>
+        <div style={{display:'flex',gap:'12px'}}>
+          <button onClick={onClose} style={{flex:1,padding:'10px',borderRadius:'12px',border:'1px solid #252525',color:'#94a3b8',background:'transparent',cursor:'pointer',fontWeight:500}}>Batal</button>
+          <button onClick={()=>{onConfirm();onClose();}} style={{flex:1,padding:'10px',borderRadius:'12px',background:'linear-gradient(to right,#EF4444,#DC2626)',color:'white',fontWeight:700,border:'none',cursor:'pointer'}}>{btnText}</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const InputModal = ({open, onClose, title, onSubmit, submitText, children, loading=false}) => {
+  const {play} = useSound();
+  if (!open) return null;
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-box neon" onClick={e => e.stopPropagation()}>
+        <h3 style={{fontSize:'18px',fontWeight:700,marginBottom:'16px'}} className="text-fire font-display">{title}</h3>
+        <form onSubmit={e=>{e.preventDefault();play();onSubmit();}} style={{display:'flex',flexDirection:'column',gap:'16px'}}>
+          {children}
+          <div style={{display:'flex',gap:'8px',paddingTop:'8px'}}>
+            <button type="button" onClick={onClose} style={{flex:1,padding:'10px',borderRadius:'12px',border:'1px solid #252525',color:'#94a3b8',background:'transparent',cursor:'pointer',fontWeight:500}}>Batal</button>
+            <button type="submit" disabled={loading} style={{flex:1,padding:'10px',borderRadius:'12px',background:'linear-gradient(to right,#FBBF24,#F59E0B)',color:'black',fontWeight:700,border:'none',cursor:'pointer',opacity:loading?0.5:1,display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
+              {loading && <span style={{width:16,height:16,border:'2px solid rgba(0,0,0,.3)',borderTopColor:'black',borderRadius:'50%',display:'inline-block'}} className="animate-spin"/>}
+              {submitText}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+/* ===== QRIS POPUP ===== */
+const QrisPopup = ({isOpen, onClose, qrisData, onSuccess}) => {
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [isChecking, setIsChecking] = useState(false);
+  const [isExpired, setIsExpired] = useState(false);
+  const toast = useToast();
+
+  const apiFetch = async (url, opt={}) => {
+    try {
+      const r = await fetch(url, {headers:{'Content-Type':'application/json','Authorization':`Bearer ${localStorage.getItem('token')}`}, ...opt});
+      return await r.json();
+    } catch(e) { return {status:false, error:e.message}; }
+  };
+
+  useEffect(() => {
+    if (!isOpen || !qrisData?.expiredAt) return;
+    const calcTimeLeft = () => {
+      const now = new Date().getTime();
+      const expire = new Date(qrisData.expiredAt).getTime();
+      const left = Math.floor((expire - now) / 1000);
+      return left > 0 ? left : 0;
+    };
+    const initial = calcTimeLeft();
+    setTimeLeft(initial);
+    setIsExpired(initial === 0);
+
+    const timer = setInterval(() => {
+      const sec = calcTimeLeft();
+      setTimeLeft(sec);
+      if (sec <= 0) { clearInterval(timer); setIsExpired(true); }
+    }, 1000);
+
+    const paymentChecker = setInterval(async () => {
+      if (!qrisData?.orderId) return;
+      try {
+        const j = await apiFetch(`/api/topup/check/${qrisData.orderId}`);
+        if (j.status && j.data.paid) { clearInterval(paymentChecker); clearInterval(timer); onSuccess(j.message || 'PEMBAYARAN BERHASIL!'); }
+      } catch(e) {}
+    }, 5000);
+
+    return () => { clearInterval(timer); clearInterval(paymentChecker); };
+  }, [isOpen, qrisData]);
+
+  const formatTime = (seconds) => {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
+  const handleCancelTrx = async () => {
+    if (!qrisData?.orderId) return;
+    try {
+      const j = await apiFetch(`/api/topup/cancel/${qrisData.orderId}`, {method:'POST'});
+      if (j.status) { toast.add('Pesanan berhasil dibatalkan','ok'); onClose(); }
+      else { toast.add(j.error || 'Gagal membatalkan','err'); }
+    } catch(e) { toast.add('Gagal membatalkan','err'); }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:150,display:'flex',alignItems:'center',justifyContent:'center',padding:'16px',background:'rgba(0,0,0,.92)',backdropFilter:'blur(8px)'}} onClick={isExpired ? onClose : undefined}>
+      <div className="glass neon" onClick={e => e.stopPropagation()} style={{borderRadius:'24px',padding:'32px',width:'100%',maxWidth:'420px',position:'relative',overflow:'hidden'}}>
+        <div style={{position:'absolute',top:0,right:0,width:200,height:200,background:'rgba(251,191,36,.06)',borderRadius:'50%',transform:'translate(40%,-40%)',filter:'blur(60px)'}}/>
+        <div style={{position:'relative',zIndex:10,textAlign:'center'}}>
+          <h3 style={{fontSize:'24px',fontWeight:700,marginBottom:'8px'}} className="text-fire font-display">Lakukan Pembayaran</h3>
+          <p style={{fontSize:'13px',color:'#94a3b8',marginBottom:'24px'}}>Transfer via QRIS sebelum waktu habis</p>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'16px',marginBottom:'24px',flexWrap:'wrap'}}>
+            <div style={{padding:'8px 16px',borderRadius:'12px',fontFamily:'monospace',fontSize:'18px',fontWeight:700,background:timeLeft<=300?'rgba(239,68,68,.2)':'#111111',color:timeLeft<=300?'#f87171':'#FBBF24',border:`1px solid ${timeLeft<=300?'rgba(239,68,68,.3)':'#252525'}`}}>
+              {isExpired ? 'EXPIRED' : formatTime(timeLeft)}
+            </div>
+            <div style={{padding:'8px 16px',borderRadius:'12px',background:'#111111',border:'1px solid #252525'}}>
+              <p style={{fontSize:'12px',color:'#64748b'}}>Total</p>
+              <p style={{fontSize:'18px',fontWeight:700,color:'white'}}>Rp {(qrisData.price || 250000).toLocaleString('id-ID')}</p>
+            </div>
+          </div>
+          {isExpired ? (
+            <div style={{padding:'48px 0'}}>
+              <p style={{color:'#94a3b8',fontWeight:600}}>Waktu Pembayaran Habis</p>
+              <button onClick={onClose} style={{marginTop:'24px',width:'100%',padding:'12px',borderRadius:'12px',background:'#111111',border:'1px solid #252525',color:'#94a3b8',cursor:'pointer'}}>Tutup</button>
+            </div>
+          ) : (
+            <div>
+              <div style={{background:'white',padding:'16px',borderRadius:'16px',width:220,height:220,margin:'0 auto 24px',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                <img src={qrisData.qrUrl} alt="QRIS" style={{width:'100%',height:'100%',objectFit:'contain'}}/>
+              </div>
+              <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+                <button
+                  onClick={async()=>{
+                    setIsChecking(true);
+                    const j = await apiFetch(`/api/topup/check/${qrisData.orderId}`);
+                    if (j.status && j.data.paid) { onSuccess(j.message); }
+                    else { toast.add('Belum ada pembayaran','info'); }
+                    setIsChecking(false);
+                  }}
+                  disabled={isChecking}
+                  style={{width:'100%',padding:'14px',borderRadius:'12px',background:'rgba(16,185,129,.15)',border:'1px solid rgba(52,211,153,.3)',color:'#6ee7b7',fontWeight:700,fontSize:'14px',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px',opacity:isChecking?0.5:1}}
+                >
+                  {isChecking ? <><span style={{width:16,height:16,border:'2px solid rgba(110,231,183,.3)',borderTopColor:'#6ee7b7',borderRadius:'50%',display:'inline-block'}} className="animate-spin"/> Cek Pembayaran...</> : 'Cek Pembayaran Manual'}
+                </button>
+                <button onClick={handleCancelTrx} style={{width:'100%',padding:'14px',borderRadius:'12px',background:'rgba(239,68,68,.12)',border:'1px solid rgba(239,68,68,.25)',color:'#fca5a5',fontWeight:700,fontSize:'14px',cursor:'pointer'}}>
+                  Batalkan Pesanan
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ===== SUCCESS POPUP ===== */
+const SuccessPopup = ({isOpen, onClose}) => {
+  if (!isOpen) return null;
+  return (
+    <div style={{position:'fixed',inset:0,zIndex:200,display:'flex',alignItems:'center',justifyContent:'center',padding:'16px',background:'rgba(0,0,0,.92)',backdropFilter:'blur(8px)'}} onClick={onClose}>
+      <div style={{position:'absolute',inset:0,overflow:'hidden',pointerEvents:'none'}}>
+        {Array.from({length:40}).map((_,i) => (
+          <div key={i} className="confetti-piece" style={{
+            left:`${Math.random()*100}%`,
+            backgroundColor:['#FBBF24','#EF4444','#F59E0B','#10B981','#3B82F6'][Math.floor(Math.random()*5)],
+            borderRadius:Math.random()>.5?'50%':'0%',
+            width:`${Math.random()*10+6}px`,
+            height:`${Math.random()*10+6}px`,
+            animationDelay:`${Math.random()*2}s`,
+            animationDuration:`${Math.random()*2+2}s`
+          }}/>
+        ))}
+      </div>
+      <div className="glass neon" onClick={e=>e.stopPropagation()} style={{borderRadius:'24px',padding:'40px',width:'100%',maxWidth:'360px',textAlign:'center',position:'relative',zIndex:10}}>
+        <div className="pop-in" style={{width:112,height:112,margin:'0 auto 24px',borderRadius:'50%',background:'linear-gradient(135deg,#34d399,#059669)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'48px',color:'white',boxShadow:'0 0 50px rgba(16,185,129,.4)'}}>✓</div>
+        <h2 style={{fontSize:'28px',fontWeight:700,color:'white',marginBottom:'8px'}} className="font-display">PAYMENT SUCCESS</h2>
+        <p style={{color:'#94a3b8',marginBottom:'8px'}}>Selamat! Akun kamu sudah diupgrade.</p>
+        <p style={{color:'#FBBF24',fontWeight:700,fontSize:'18px',marginBottom:'32px'}}>VIP SUPER PREMIUM ⭐</p>
+        <button onClick={onClose} className="btn-g" style={{width:'100%',padding:'14px',borderRadius:'12px',background:'linear-gradient(to right,#FBBF24,#F59E0B)',color:'black',fontWeight:700,border:'none',cursor:'pointer',fontSize:'15px'}}>Mulai Berjualan</button>
+      </div>
+    </div>
+  );
+};
+
+/* ===== MAIN APP ===== */
+const App = () => {
+  const toast = useToast();
+  const {play} = useSound();
+  const tk = () => localStorage.getItem('token');
+
+  const [tab, setTab] = useState('dash');
+  const [user, setUser] = useState(null);
+  const [avatar, setAvatar] = useState(AVA[0]);
+  const [myNomors, setMyNomors] = useState([]);
+  const [myTrx, setMyTrx] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [addNomorForm, setAddNomorForm] = useState({nama:'',nomor:''});
+  const [editNomorForm, setEditNomorForm] = useState({id:'',nama:'',nomor:''});
+  const [verifyDesc, setVerifyDesc] = useState('');
+  const [editName, setEditName] = useState('');
+
+  const [mAvatar, setMAvatar] = useState(false);
+  const [mName, setMName] = useState(false);
+  const [mEditNomor, setMEditNomor] = useState(false);
+  const [mVerify, setMVerify] = useState(false);
+  const [mConfirm, setMConfirm] = useState({open:false,title:'',msg:'',onConfirm:null});
+  const [tmpAvatar, setTmpAvatar] = useState('');
+
+  const [mQris, setMQris] = useState(false);
+  const [qrisData, setQrisData] = useState(null);
+  const [qrisLoading, setQrisLoading] = useState(false);
+  const [mSuccess, setMSuccess] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  const api = async (url, opt={}) => {
+    try {
+      const r = await fetch(url, {headers:{'Content-Type':'application/json','Authorization':`Bearer ${tk()}`}, ...opt});
+      return await r.json();
+    } catch(e) { return {status:false, error:e.message}; }
+  };
+
+  const loadMe = async () => {
+    const j = await api('/api/auth/me');
+    if (j.status && j.user) {
+      setUser(j.user); setEditName(j.user.name||'');
+      const sv = localStorage.getItem('va');
+      if (sv) setAvatar(sv);
+      else setAvatar(`https://api.dicebear.com/7.x/bottts/svg?seed=${j.user.name||j.user.email}&backgroundColor=050505`);
+    } else {
+      localStorage.removeItem('token');
+      localStorage.removeItem('role');
+      window.location.href = '/login.html';
+    }
+  };
+
+  const loadNomors = async () => {
+    const j = await api('/api/nomor/my');
+    if (j.status) setMyNomors(j.data || []);
+  };
+
+  const loadTrx = async () => {
+    const j = await api('/api/transactions/my');
+    if (j.status) setMyTrx(j.data || []);
+  };
+
+  useEffect(() => {
+    loadMe().then(() => setLoading(false));
+    loadNomors();
+    loadTrx();
+  }, []);
+
+  useEffect(() => {
+    if (user?.isVip) { setQrisData(null); setMQris(false); }
+  }, [user?.isVip]);
+
+  const filteredNomors = useMemo(() => {
+    if (!searchQuery.trim()) return myNomors;
+    const query = searchQuery.toLowerCase().trim();
+    return myNomors.filter(n =>
+      n.nama.toLowerCase().includes(query) ||
+      n.nomor.includes(query)
+    );
+  }, [myNomors, searchQuery]);
+
+  useEffect(() => {
+    setSearchQuery('');
+  }, [tab]);
+
+  const copy = t => navigator.clipboard.writeText(t).then(()=>toast.add('Disalin!','ok')).catch(()=>toast.add('Gagal','err'));
+
+  const handleAvatar = () => {
+    if (!tmpAvatar) return;
+    setAvatar(tmpAvatar); localStorage.setItem('va', tmpAvatar); toast.add('Avatar diubah','ok'); setMAvatar(false);
+  };
+
+  const handleName = async () => {
+    if (!editName?.trim()) return;
+    const j = await api('/api/auth/updateprofile', {method:'POST', body:JSON.stringify({name:editName.trim()})});
+    if (j.status) { setUser(p=>({...p,name:editName.trim()})); toast.add('Nama diubah','ok'); setMName(false); }
+    else toast.add(j.error||'Gagal','err');
+  };
+
+  const handleVerifySubmit = async () => {
+    if (!verifyDesc.trim()) { toast.add('Deskripsi wajib diisi','err'); return; }
+    const j = await api('/api/verification/request', {method:'POST', body:JSON.stringify({description:verifyDesc})});
+    if (j.status) { toast.add('Pengajuan berhasil! Tunggu Admin ACC.','ok'); loadMe(); setMVerify(false); setVerifyDesc(''); }
+    else toast.add(j.error||'Gagal mengajukan','err');
+  };
+
+  const handleAddNomor = async () => {
+    if (!user?.verified && !user?.isVip) {
+      toast.add('Akun belum di-ACC Admin. Ajukan verifikasi dulu!','err');
+      return false;
+    }
+    if (!addNomorForm.nama.trim() || !addNomorForm.nomor.trim()) { toast.add('Isi semua data','err'); return false; }
+    const j = await api('/api/nomor/buyer-add', {method:'POST', body:JSON.stringify(addNomorForm)});
+    if (j.status) { toast.add(j.message||'Nomor ditambahkan!','ok'); setAddNomorForm({nama:'',nomor:''}); loadNomors(); return true; }
+    else { toast.add(j.error||'Gagal','err'); return false; }
+  };
+
+  const handleEditNomor = async () => {
+    if (!editNomorForm.nama.trim() || !editNomorForm.nomor.trim()) { toast.add('Isi semua data','err'); return false; }
+    const j = await api('/api/nomor/buyer-update', {method:'PUT', body:JSON.stringify(editNomorForm)});
+    if (j.status) { toast.add(j.message||'Nomor diperbarui!','ok'); loadNomors(); return true; }
+    else { toast.add(j.error||'Gagal','err'); return false; }
+  };
+
+  const openEditModal = n => { setEditNomorForm({id:n.id,nama:n.nama,nomor:n.nomor}); setMEditNomor(true); };
+
+  const deleteNomor = id => {
+    setMConfirm({open:true, title:'Hapus Nomor?', msg:'Nomor ini akan dihapus permanen dari sistem.', onConfirm:async()=>{
+      const j = await api('/api/nomor/buyer-delete', {method:'DELETE', body:JSON.stringify({id})});
+      if (j.status) { toast.add('Nomor dihapus','ok'); loadNomors(); }
+      else toast.add(j.error,'err');
+    }});
+  };
+
+  const createQris = async () => {
+    if (user?.isVip) return toast.add('Kamu sudah VIP!','vip');
+    setQrisLoading(true);
+    const j = await api('/api/topup/create', {method:'POST', body:JSON.stringify({packageId:'vip_premium_250k'})});
+    if (j.status) { setQrisData(j.data); setMQris(true); }
+    else toast.add(j.error||'Gagal buat QRIS','err');
+    setQrisLoading(false);
+  };
+
+  const handlePaymentSuccess = msg => {
+    setMQris(false); setQrisData(null); setMSuccess(true); loadMe(); loadTrx();
+  };
+
+  if (loading) return (
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center'}}>
+      <div className="animate-spin" style={{width:48,height:48,borderRadius:'50%',border:'4px solid #1a1a1a',borderTopColor:'#FBBF24',borderRightColor:'#EF4444'}}/>
+      <p style={{marginTop:'16px',color:'#64748b',fontSize:'14px'}}>Loading System...</p>
+    </div>
+  );
+
+  const tabs = [
+    {id:'dash',   label:'Dashboard',  icon:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z'},
+    {id:'nomor',  label:'Nomor WA',   icon:'M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z'},
+    {id:'premium',label:'Reseller Bot',icon:'M12 2l3.09 6.26L22 8.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 13.14l-5-4.87 6.91-1.01L12 2z'},
+    {id:'history',label:'Riwayat',    icon:'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'}
+  ];
+
+  const badgeVip = {padding:'4px 10px',background:'rgba(251,191,36,.15)',border:'1px solid rgba(251,191,36,.25)',color:'#FBBF24',fontSize:'10px',borderRadius:'9999px',fontWeight:700};
+  const badgeReg = {padding:'4px 10px',background:'#1a1a1a',border:'1px solid #252525',color:'#94a3b8',fontSize:'10px',borderRadius:'9999px',fontWeight:700};
+  const badgeVerified = {padding:'4px 10px',background:'rgba(16,185,129,.15)',border:'1px solid rgba(52,211,153,.25)',color:'#34d399',fontSize:'10px',borderRadius:'9999px',fontWeight:700};
+
+  return (
+    <div style={{minHeight:'100vh',position:'relative',display:'flex'}}>
+      <BgCanvas/>
+
+      {/* SIDEBAR */}
+      <aside className={`sidebar ${sidebarOpen ? 'open' : 'closed'}`}
+        style={{background:'rgba(10,10,10,.96)',backdropFilter:'blur(20px)',borderRight:'1px solid #1a1a1a',zIndex:50,display:'flex',flexDirection:'column',padding:'24px 12px',height:'100vh'}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'32px',padding:'0 4px'}}>
+          {sidebarOpen && (
+            <div style={{display:'flex',alignItems:'center',gap:'8px',overflow:'hidden'}}>
+              <div style={{width:32,height:32,borderRadius:8,background:'linear-gradient(135deg,#FBBF24,#EF4444)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                <svg style={{width:16,height:16,color:'black'}} viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+              </div>
+              <span className="sidebar-label font-display text-fire" style={{fontSize:'14px',fontWeight:700}}>CF RESELLER</span>
+            </div>
+          )}
+          <button onClick={()=>{play();setSidebarOpen(!sidebarOpen);}} style={{padding:'8px',borderRadius:'8px',background:'transparent',border:'none',color:'#64748b',cursor:'pointer',transition:'color .2s'}}>
+            <svg style={{width:20,height:20,transition:'transform .3s',transform:sidebarOpen?'':'rotate(180deg)'}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+        </div>
+
+        <nav style={{flex:1,display:'flex',flexDirection:'column',gap:'4px'}}>
+          {tabs.map(t => (
+            <button key={t.id}
+              onClick={()=>{play();setTab(t.id);if(isMobile)setSidebarOpen(false);}}
+              className={`nav-item ${tab===t.id?'active':''}`}
+              style={{display:'flex',alignItems:'center',gap:'12px',padding:'12px',borderRadius:'12px',fontSize:'14px',background:'transparent',border:'none',cursor:'pointer',color:tab===t.id?'white':'#64748b',width:'100%',textAlign:'left'}}>
+              <Ico d={t.icon} size={20}/>
+              <span className="sidebar-label" style={{fontWeight:500}}>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div style={{borderTop:'1px solid #1a1a1a',paddingTop:'16px',marginTop:'16px'}}>
+          <button onClick={()=>{play();localStorage.clear();window.location.href='/login.html';}}
+            className="nav-item"
+            style={{display:'flex',alignItems:'center',gap:'12px',padding:'12px',borderRadius:'12px',fontSize:'14px',background:'transparent',border:'none',cursor:'pointer',color:'#64748b',width:'100%',textAlign:'left'}}>
+            <Ico d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" size={20}/>
+            <span className="sidebar-label">Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile overlay */}
+      {sidebarOpen && isMobile && (
+        <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.7)',zIndex:40}} onClick={()=>setSidebarOpen(false)}/>
+      )}
+
+      {/* MAIN CONTENT */}
+      <main style={{flex:1,position:'relative',zIndex:10,minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+
+        {/* HEADER */}
+        <header style={{position:'sticky',top:0,zIndex:30,background:'rgba(5,5,5,.85)',backdropFilter:'blur(12px)',borderBottom:'1px solid #1a1a1a',padding:'16px 24px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+            {isMobile && (
+              <button onClick={()=>setSidebarOpen(true)} style={{padding:'8px',borderRadius:'8px',background:'#111111',border:'1px solid #252525',color:'#94a3b8',cursor:'pointer'}}>
+                <svg style={{width:20,height:20}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+            )}
+            <h2 style={{fontSize:'18px',fontWeight:700,color:'white'}} className="font-display">
+              {tabs.find(t=>t.id===tab)?.label || 'Dashboard'}
+            </h2>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:'12px',cursor:'pointer'}} onClick={()=>{play();setMAvatar(true);}}>
+            <img src={avatar} style={{width:36,height:36,borderRadius:'8px',background:'#111111',objectFit:'cover',border:'1px solid #252525'}}/>
+            <div style={{display:isMobile?'none':'block',textAlign:'right'}}>
+              <span style={{fontSize:'14px',color:'white',fontWeight:500,display:'block',lineHeight:1.2}}>{user?.name||'User'}</span>
+              <span style={{fontSize:'10px',fontWeight:700,color:user?.isVip?'#FBBF24':user?.verified?'#34d399':'#94a3b8'}}>{user?.isVip ? '⭐ PREMIUM' : user?.verified ? '✓ VERIFIED' : 'REGULAR'}</span>
+            </div>
+          </div>
+        </header>
+
+        <div style={{padding:'24px',flex:1,display:'flex',flexDirection:'column',gap:'24px'}}>
+
+          {/* ========== DASHBOARD ========== */}
+          {tab==='dash' && (
+            <div style={{display:'flex',flexDirection:'column',gap:'24px'}}>
+              {/* Profile Card */}
+              <div className="glass neon" style={{borderRadius:'24px',padding:'32px'}}>
+                <div style={{display:'flex',alignItems:'center',gap:'24px',flexWrap:'wrap'}}>
+                  <div className="flt" style={{cursor:'pointer'}} onClick={()=>{play();setMAvatar(true);}}>
+                    <div style={{width:88,height:88,borderRadius:'50%',padding:4,background:'linear-gradient(135deg,#FBBF24,#EF4444)'}}>
+                      <img src={avatar} style={{width:'100%',height:'100%',borderRadius:'50%',objectFit:'cover',background:'#111111'}} draggable={false}/>
+                    </div>
+                  </div>
+                  <div style={{flex:1,minWidth:200}}>
+                    <div style={{display:'flex',alignItems:'center',gap:'8px',flexWrap:'wrap',marginBottom:'8px'}}>
+                      <h2 style={{fontSize:'28px',fontWeight:700,color:'white'}} className="font-display">{user?.name||'User'}</h2>
+                      {user?.isVip ? <span style={badgeVip}>⭐ PREMIUM</span> : user?.verified ? <span style={badgeVerified}>✓ VERIFIED</span> : <span style={badgeReg}>REGULAR</span>}
+                    </div>
+                    <p style={{fontSize:'13px',color:'#64748b',marginBottom:'16px'}}>
+                      Member since {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('id-ID',{year:'numeric',month:'long',day:'numeric'}) : '-'}
+                    </p>
+                    <div style={{display:'flex',gap:'8px',flexWrap:'wrap'}}>
+                      <button onClick={()=>{play();setMAvatar(true);}} style={{padding:'8px 12px',borderRadius:'10px',background:'#111111',border:'1px solid #252525',fontSize:'12px',color:'#94a3b8',cursor:'pointer'}}>Avatar</button>
+                      <button onClick={()=>{play();setMName(true);}} style={{padding:'8px 12px',borderRadius:'10px',background:'#111111',border:'1px solid #252525',fontSize:'12px',color:'#94a3b8',cursor:'pointer'}}>Nama</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Verification Status */}
+              {!user?.isVip && (
+                <div className="glass" style={{borderRadius:'16px',padding:'20px',border: user?.verified ? '1px solid rgba(52,211,153,.3)' : '1px solid rgba(245,158,11,.3)', background: user?.verified ? 'rgba(16,185,129,.05)' : 'rgba(245,158,11,.05)'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'12px'}}>
+                    <div>
+                      <h3 style={{fontWeight:700,color: user?.verified ? '#34d399' : '#F59E0B',fontSize:'15px'}}>Status Verifikasi</h3>
+                      <p style={{fontSize:'13px',color:'#94a3b8',marginTop:'4px'}}>
+                        {user?.verified ? '✅ Akun sudah di-ACC. Anda bisa menambahkan 1 nomor WA.' : '⚠️ Anda belum di-ACC Admin. Ajukan verifikasi untuk bisa add nomor.'}
+                      </p>
+                    </div>
+                    {!user?.verified && (
+                      <button onClick={()=>setMVerify(true)} style={{padding:'8px 16px',borderRadius:'8px',background:'rgba(245,158,11,.2)',border:'1px solid rgba(245,158,11,.3)',color:'#F59E0B',fontSize:'13px',fontWeight:700,cursor:'pointer'}}>
+                        Ajukan Verifikasi
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Stats Grid */}
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:'16px'}}>
+                <div className="glass hover-lift" style={{borderRadius:'16px',padding:'20px'}}>
+                  <span style={{fontSize:'11px',color:'#64748b',textTransform:'uppercase',letterSpacing:'0.08em',display:'block',marginBottom:'8px',fontWeight:600}}>Total Nomor WA</span>
+                  <p style={{fontSize:'32px',fontWeight:700,color:'#F97316'}} className="font-display">{myNomors.length}<span style={{fontSize:'16px',color:'#64748b'}}> / {user?.isVip ? '∞' : '1'}</span></p>
+                </div>
+                <div className="glass hover-lift" style={{borderRadius:'16px',padding:'20px',cursor:'pointer'}} onClick={()=>setTab('premium')}>
+                  <span style={{fontSize:'11px',color:'#64748b',textTransform:'uppercase',letterSpacing:'0.08em',display:'block',marginBottom:'8px',fontWeight:600}}>Reseller Bot</span>
+                  <p style={{fontSize:'18px',fontWeight:700,color:user?.isVip?'#34d399':'#EF4444'}} className="font-display">{user?.isVip ? '✓ AKTIF' : '✗ BELUM AKTIF'}</p>
+                </div>
+                <div className="glass hover-lift" style={{borderRadius:'16px',padding:'20px',cursor:'pointer'}} onClick={()=>setTab('history')}>
+                  <span style={{fontSize:'11px',color:'#64748b',textTransform:'uppercase',letterSpacing:'0.08em',display:'block',marginBottom:'8px',fontWeight:600}}>Transaksi</span>
+                  <p style={{fontSize:'32px',fontWeight:700,color:'#FBBF24'}} className="font-display">{myTrx.length}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========== NOMOR WA ========== */}
+          {tab==='nomor' && (
+            <div style={{display:'flex',flexDirection:'column',gap:'24px'}}>
+              <div>
+                <h2 style={{fontSize:'24px',fontWeight:700,color:'white',display:'flex',alignItems:'center',gap:'10px'}} className="font-display">
+                  <Ico d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" size={26}/>
+                  Daftar Nomor WA
+                </h2>
+                <p style={{fontSize:'14px',color:'#64748b',marginTop:'6px'}}>
+                  {user?.isVip ? <span style={{color:'#FBBF24',fontWeight:600}}>⭐ Premium (Unlimited)</span> : user?.verified ? <span style={{color:'#34d399',fontWeight:600}}>✓ Verified (Max 1)</span> : <span style={{color:'#EF4444',fontWeight:600}}>✗ Belum Verified</span>}
+                </p>
+              </div>
+
+              {/* SEARCH BAR */}
+              <div className="glass neon-border" style={{borderRadius:'16px',padding:'16px'}}>
+                <label style={{fontSize:'12px',color:'#64748b',fontWeight:600,marginBottom:'8px',display:'flex',alignItems:'center',gap:'6px',textTransform:'uppercase',letterSpacing:'0.05em'}}>
+                  <Ico d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={14}/> Cari Nomor
+                </label>
+                <div className="search-wrapper">
+                  <span className="search-icon">
+                    <Ico d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={18}/>
+                  </span>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e)=>setSearchQuery(e.target.value)}
+                    placeholder="Ketik nama atau nomor WhatsApp..."
+                    className="search-input"
+                  />
+                  {searchQuery && (
+                    <button className="search-clear" onClick={()=>setSearchQuery('')}>
+                      <Ico d="M6 18L18 6M6 6l12 12" size={16}/>
+                    </button>
+                  )}
+                </div>
+                {searchQuery && (
+                  <p style={{fontSize:'12px',color:'#94a3b8',marginTop:'10px',padding:'8px 12px',background:'rgba(251,191,36,.05)',borderRadius:'8px',border:'1px dashed rgba(251,191,36,.2)'}}>
+                    Menemukan <strong style={{color:'#FBBF24'}}>{filteredNomors.length}</strong> dari {myNomors.length} nomor untuk "{searchQuery}"
+                  </p>
+                )}
+              </div>
+
+              {/* Tambah Nomor Form */}
+              <div className="glass neon-border" style={{borderRadius:'16px',padding:'20px'}}>
+                <h3 style={{color:'white',fontWeight:700,marginBottom:'16px',display:'flex',alignItems:'center',gap:'8px',fontSize:'15px'}}>
+                  <Ico d="M12 5v14M5 12h14" size={18}/> Tambah Nomor Baru
+                </h3>
+
+                {(!user?.verified && !user?.isVip) ? (
+                  <div style={{padding:'16px',borderRadius:'12px',background:'rgba(245,158,11,.08)',border:'1px solid rgba(245,158,11,.2)',textAlign:'center'}}>
+                    <p style={{fontSize:'13px',color:'#F59E0B',fontWeight:600}}>⚠️ Anda harus di-ACC Admin terlebih dahulu.</p>
+                    <button onClick={()=>setMVerify(true)} style={{marginTop:'10px',fontSize:'13px',color:'white',background:'rgba(245,158,11,.2)',padding:'8px 16px',borderRadius:'8px',border:'none',cursor:'pointer',fontWeight:600}}>Ajukan Verifikasi</button>
+                  </div>
+                ) : (
+                  <div>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:'12px'}}>
+                      <input type="text" value={addNomorForm.nama} onChange={e=>setAddNomorForm(p=>({...p,nama:e.target.value}))} placeholder="Nama / Label..." className="inp" style={{padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white'}}/>
+                      <input type="tel" value={addNomorForm.nomor} onChange={e=>setAddNomorForm(p=>({...p,nomor:e.target.value}))} placeholder="6281234567890" className="inp" style={{padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white',fontFamily:'monospace'}}/>
+                      <button onClick={handleAddNomor} className="btn-g" style={{padding:'12px',borderRadius:'12px',background:'linear-gradient(to right,#FBBF24,#F59E0B)',color:'black',fontWeight:700,fontSize:'14px',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'8px'}}>
+                        <Ico d="M12 5v14M5 12h14" size={16}/> Tambah
+                      </button>
+                    </div>
+                    {user?.verified && !user?.isVip && myNomors.length >= 1 && (
+                      <div style={{marginTop:'16px',padding:'14px',borderRadius:'12px',background:'rgba(34,211,238,.06)',border:'1px solid rgba(34,211,238,.2)',textAlign:'center'}}>
+                        <p style={{fontSize:'13px',color:'#22d3ee',fontWeight:600}}>ℹ️ Batas 1 nomor tercapai. Upgrade Premium!</p>
+                        <button onClick={()=>setTab('premium')} style={{marginTop:'8px',fontSize:'13px',color:'black',background:'linear-gradient(to right,#FBBF24,#F59E0B)',padding:'8px 16px',borderRadius:'8px',border:'none',cursor:'pointer',fontWeight:700}}>Upgrade Sekarang</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Daftar Nomor */}
+              <div>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'12px',flexWrap:'wrap',gap:'8px'}}>
+                  <h3 style={{color:'white',fontWeight:600,fontSize:'14px'}}>
+                    {searchQuery ? `Hasil Pencarian (${filteredNomors.length})` : `Daftar Nomor (${myNomors.length})`}
+                  </h3>
+                </div>
+
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))',gap:'16px'}}>
+                  {filteredNomors.length > 0 ? filteredNomors.map((n) => (
+                    <div key={n.id} className="glass hover-lift" style={{borderRadius:'16px',padding:'20px',position:'relative',overflow:'hidden'}}>
+                      <div style={{display:'flex',alignItems:'center',gap:'14px',marginBottom:'16px'}}>
+                        <div style={{width:52,height:52,borderRadius:'12px',background:'linear-gradient(135deg,#FBBF24,#EF4444)',display:'flex',alignItems:'center',justifyContent:'center',color:'black',fontWeight:700,fontSize:'20px',flexShrink:0,boxShadow:'0 8px 24px rgba(251,191,36,.25)'}}>
+                          {n.nama.charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{flex:1,minWidth:0}}>
+                          <p style={{color:'white',fontWeight:600,fontSize:'16px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n.nama}</p>
+                          <p style={{color:'#FBBF24',fontFamily:'monospace',fontSize:'13px'}}>{n.nomor}</p>
+                        </div>
+                      </div>
+                      <div style={{display:'flex',gap:'8px'}}>
+                        <a href={`https://wa.me/${n.nomor}`} target="_blank" rel="noreferrer" style={{flex:1,padding:'10px',borderRadius:'10px',background:'rgba(16,185,129,.12)',border:'1px solid rgba(52,211,153,.25)',color:'#6ee7b7',fontSize:'13px',textAlign:'center',textDecoration:'none',fontWeight:600}}>Chat</a>
+                        <button onClick={()=>openEditModal(n)} style={{flex:1,padding:'10px',borderRadius:'10px',background:'rgba(251,191,36,.1)',border:'1px solid rgba(251,191,36,.25)',color:'#FBBF24',fontSize:'13px',cursor:'pointer',fontWeight:600}}>Edit</button>
+                        <button onClick={()=>deleteNomor(n.id)} style={{padding:'10px 14px',borderRadius:'10px',background:'rgba(239,68,68,.1)',border:'1px solid rgba(239,68,68,.25)',color:'#fca5a5',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                          <Ico d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" size={14}/>
+                        </button>
+                      </div>
+                    </div>
+                  )) : (
+                    <div style={{gridColumn:'1/-1',padding:'48px 24px',textAlign:'center',background:'rgba(17,17,17,.5)',border:'2px dashed #252525',borderRadius:'16px'}}>
+                      {searchQuery ? (
+                        <>
+                          <div style={{marginBottom:'16px',opacity:0.4}}><Ico d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" size={40}/></div>
+                          <h3 style={{color:'#94a3b8',fontSize:'18px',marginBottom:'8px',fontWeight:600}}>Tidak Ditemukan</h3>
+                          <p style={{fontSize:'13px',color:'#64748b',marginBottom:'16px'}}>Tidak ada nomor yang cocok dengan "<strong style={{color:'#FBBF24'}}>{searchQuery}</strong>"</p>
+                          <button onClick={()=>setSearchQuery('')} style={{padding:'10px 20px',borderRadius:'10px',background:'rgba(251,191,36,.15)',border:'1px solid rgba(251,191,36,.3)',color:'#FBBF24',cursor:'pointer',fontWeight:600,fontSize:'13px'}}>Reset Pencarian</button>
+                        </>
+                      ) : (
+                        <>
+                          <div style={{marginBottom:'16px',opacity:0.4}}><Ico d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" size={40}/></div>
+                          <h3 style={{color:'#94a3b8',fontSize:'18px',marginBottom:'8px',fontWeight:600}}>Belum Ada Nomor</h3>
+                          <p style={{fontSize:'13px',color:'#64748b'}}>Tambahkan nomor WA utama kamu.</p>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========== PREMIUM ========== */}
+          {tab==='premium' && (
+            <div style={{display:'flex',flexDirection:'column',gap:'24px'}}>
+              {user?.isVip ? (
+                <div className="glass neon" style={{borderRadius:'24px',padding:'48px',textAlign:'center'}}>
+                  <div style={{width:96,height:96,margin:'0 auto 24px',borderRadius:'50%',background:'linear-gradient(135deg,#FBBF24,#F59E0B)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:'40px',boxShadow:'0 0 50px rgba(251,191,36,.35)'}}>👑</div>
+                  <h2 style={{fontSize:'28px',fontWeight:700,marginBottom:'12px'}} className="text-fire font-display">RESELLER BOT AKTIF</h2>
+                  <p style={{color:'#94a3b8',maxWidth:400,margin:'0 auto',lineHeight:1.6}}>
+                    Selamat! Kamu sudah mendapatkan akses Reseller Bot WA CondemnedForce.
+                    {user?.vipSince && <span style={{display:'block',marginTop:12,fontSize:'13px',color:'#FBBF24'}}>Aktif sejak: {new Date(user.vipSince).toLocaleDateString('id-ID')}</span>}
+                  </p>
+                </div>
+              ) : (
+                <div className="glass neon-border" style={{borderRadius:'24px',padding:'32px',display:'flex',flexDirection:'column',gap:'32px'}}>
+                  <div style={{textAlign:'center'}}>
+                    <h2 style={{fontSize:'28px',fontWeight:700,marginBottom:'8px'}} className="text-fire font-display">Reseller Bot WA</h2>
+                    <p style={{color:'#94a3b8'}}>Dapatkan keuntungan dengan menjual kembali bot kami.</p>
+                  </div>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:'24px'}}>
+                    <div className="panel" style={{borderRadius:'16px',padding:'24px',textAlign:'center',border:'2px dashed #333'}}>
+                      <p style={{color:'#64748b',fontSize:'14px',marginBottom:'8px'}}>Harga Satu Kali Bayar</p>
+                      <p style={{fontSize:'36px',fontWeight:700,color:'white'}} className="font-display">Rp 250<span style={{fontSize:'18px'}}>.000</span></p>
+                      <p style={{color:'#FBBF24',fontSize:'13px',marginTop:'8px',fontWeight:700}}>AKSES SELAMANYA</p>
+                    </div>
+                    <div className="panel" style={{borderRadius:'16px',padding:'24px',display:'flex',flexDirection:'column',gap:'12px'}}>
+                      {['Jual Kembali Bot','Unlimited Add Nomor','Profit 100% Milikmu'].map(f => (
+                        <p key={f} style={{color:'white',fontWeight:600,fontSize:'14px',display:'flex',alignItems:'center',gap:'10px'}}>
+                          <span style={{color:'#34d399',fontSize:'18px'}}>✓</span> {f}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+                  {qrisData ? (
+                    <button onClick={()=>setMQris(true)} className="btn-g" style={{width:'100%',padding:'16px',borderRadius:'16px',background:'linear-gradient(to right,#059669,#10b981)',color:'white',fontWeight:700,fontSize:'16px',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'12px'}}>
+                      Lanjutkan Pembayaran
+                    </button>
+                  ) : (
+                    <button onClick={createQris} disabled={qrisLoading} className="btn-g" style={{width:'100%',padding:'16px',borderRadius:'16px',background:'linear-gradient(to right,#FBBF24,#F59E0B)',color:'black',fontWeight:700,fontSize:'16px',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:'12px',opacity:qrisLoading?0.5:1}}>
+                      {qrisLoading && <span style={{width:20,height:20,border:'2px solid rgba(0,0,0,.3)',borderTopColor:'black',borderRadius:'50%',display:'inline-block'}} className="animate-spin"/>}
+                      Bayar via QRIS Sekarang
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========== RIWAYAT ========== */}
+          {tab==='history' && (
+            <div style={{display:'flex',flexDirection:'column',gap:'24px'}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'12px'}}>
+                <h2 style={{fontSize:'24px',fontWeight:700,color:'white',display:'flex',alignItems:'center',gap:'10px'}} className="font-display">
+                  <Ico d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" size={24}/>
+                  Riwayat Transaksi
+                </h2>
+                <span style={{fontSize:'13px',color:'#64748b',background:'rgba(17,17,17,.8)',padding:'6px 12px',borderRadius:'8px',border:'1px solid #252525'}}>
+                  Total: {myTrx.length} transaksi
+                </span>
+              </div>
+
+              {/* Desktop Table View */}
+              {!isMobile ? (
+                <div className="glass" style={{borderRadius:'16px',overflow:'hidden',border:'1px solid #1a1a1a'}}>
+                  <div style={{overflowX:'auto'}}>
+                    <table className="history-table">
+                      <thead>
+                        <tr>
+                          <th style={{paddingLeft:'20px'}}>Order ID</th>
+                          <th>Harga</th>
+                          <th>Status</th>
+                          <th>Tanggal</th>
+                          <th style={{paddingRight:'20px',textAlign:'right'}}>Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {myTrx.length > 0 ? myTrx.map((t, i) => (
+                          <tr key={i}>
+                            <td style={{paddingLeft:'20px',fontFamily:'monospace',color:'#FBBF24',fontSize:'12px',fontWeight:600}}>{t.orderId || `TRX-${String(i+1).padStart(4,'0')}`}</td>
+                            <td style={{color:'white',fontWeight:600}}>Rp {(t.price || 0).toLocaleString('id-ID')}</td>
+                            <td>
+                              <span className="status-badge" style={{
+                                background:t.status==='paid'?'rgba(16,185,129,.15)':t.status==='pending'?'rgba(251,191,36,.15)':'rgba(239,68,68,.15)',
+                                color:t.status==='paid'?'#6ee7b7':t.status==='pending'?'#FBBF24':'#fca5a5',
+                                border:`1px solid ${t.status==='paid'?'rgba(52,211,153,.3)':t.status==='pending'?'rgba(251,191,36,.3)':'rgba(239,68,68,.3)'}`
+                              }}>
+                                {t.status === 'paid' ? '✓ LUNAS' : t.status === 'pending' ? '⏳ PENDING' : '✗ GAGAL'}
+                              </span>
+                            </td>
+                            <td style={{color:'#94a3b8',fontSize:'13px'}}>{t.createdAt ? new Date(t.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '-'}</td>
+                            <td style={{paddingRight:'20px',textAlign:'right'}}>
+                              {t.status==='pending' && (
+                                <button onClick={()=>{setMConfirm({open:true,title:'Batalkan Pesanan?',msg:'Apakah kamu yakin ingin membatalkan pesanan ini?',onConfirm:async()=>{const j=await api(`/api/topup/cancel/${t.orderId}`,{method:'POST'});if(j.status){toast.add('Pesanan dibatalkan','ok');loadTrx();setQrisData(null);}else toast.add(j.error,'err');}});}}
+                                  style={{color:'#fca5a5',border:'1px solid rgba(239,68,68,.3)',padding:'6px 12px',borderRadius:'8px',fontSize:'11px',fontWeight:600,background:'transparent',cursor:'pointer'}}>
+                                  Batalkan
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        )) : (
+                          <tr><td colSpan="5" style={{padding:'64px 20px',textAlign:'center',color:'#64748b'}}>
+                            <div style={{marginBottom:'16px',opacity:0.3,display:'flex',justifyContent:'center'}}><Ico d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" size={48}/></div>
+                            <p style={{fontSize:'16px',fontWeight:600}}>Belum ada riwayat transaksi</p>
+                          </td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                /* Mobile Card View */
+                <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+                  {myTrx.length > 0 ? myTrx.map((t, i) => (
+                    <div key={i} className="history-card hover-lift">
+                      <div style={{display:'flex',justifyContent:'space-between',alignItems:'start',marginBottom:'12px'}}>
+                        <div>
+                          <p style={{fontFamily:'monospace',color:'#FBBF24',fontSize:'12px',fontWeight:600}}>{t.orderId || `TRX-${String(i+1).padStart(4,'0')}`}</p>
+                          <p style={{color:'#94a3b8',fontSize:'12px',marginTop:'4px'}}>{t.createdAt ? new Date(t.createdAt).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}) : '-'}</p>
+                        </div>
+                        <span className="status-badge" style={{
+                          background:t.status==='paid'?'rgba(16,185,129,.15)':t.status==='pending'?'rgba(251,191,36,.15)':'rgba(239,68,68,.15)',
+                          color:t.status==='paid'?'#6ee7b7':t.status==='pending'?'#FBBF24':'#fca5a5',
+                          border:`1px solid ${t.status==='paid'?'rgba(52,211,153,.3)':t.status==='pending'?'rgba(251,191,36,.3)':'rgba(239,68,68,.3)'}`
+                        }}>
+                          {t.status === 'paid' ? 'LUNAS' : t.status === 'pending' ? 'PENDING' : 'GAGAL'}
+                        </span>
+                      </div>
+                      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                        <p style={{fontSize:'20px',fontWeight:700,color:'white'}}>Rp {(t.price || 0).toLocaleString('id-ID')}</p>
+                        {t.status==='pending' && (
+                          <button onClick={()=>{setMConfirm({open:true,title:'Batalkan?',msg:'Batalkan pesanan ini?',onConfirm:async()=>{const j=await api(`/api/topup/cancel/${t.orderId}`,{method:'POST'});if(j.status){toast.add('Dibatalkan','ok');loadTrx();}else toast.add(j.error,'err');}});}}
+                            style={{color:'#fca5a5',border:'1px solid rgba(239,68,68,.3)',padding:'8px 14px',borderRadius:'8px',fontSize:'12px',fontWeight:600,background:'transparent',cursor:'pointer'}}>
+                            Batalkan
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )) : (
+                    <div className="history-card" style={{textAlign:'center',padding:'48px 20px'}}>
+                      <div style={{marginBottom:'16px',opacity:0.3,display:'flex',justifyContent:'center'}}><Ico d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" size={48}/></div>
+                      <p style={{color:'#64748b',fontSize:'16px',fontWeight:600}}>Belum ada riwayat</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+        </div>
+      </main>
+
+      {/* ========== MODALS ========== */}
+      <InputModal open={mAvatar} onClose={()=>setMAvatar(false)} title="Select Avatar" onSubmit={handleAvatar} submitText="Apply">
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:'12px',maxHeight:240,overflowY:'auto',padding:'4px'}}>
+          {AVA.map((a, i) => (
+            <div key={i} onClick={()=>setTmpAvatar(a)} style={{width:56,height:56,borderRadius:'10px',cursor:'pointer',overflow:'hidden',border:`3px solid ${tmpAvatar===a?'#FBBF24':'transparent'}`,transform:tmpAvatar===a?'scale(1.08)':'scale(1)',transition:'all .2s'}}>
+              <img src={a} style={{width:'100%',height:'100%',objectFit:'cover',background:'#111111'}}/>
+            </div>
+          ))}
+        </div>
+      </InputModal>
+
+      <InputModal open={mName} onClose={()=>setMName(false)} title="Change Name" onSubmit={handleName} submitText="Update">
+        <div>
+          <label style={{fontSize:'12px',color:'#64748b',marginBottom:'6px',display:'block',fontWeight:600}}>New Name</label>
+          <input type="text" value={editName} onChange={e=>setEditName(e.target.value)} className="inp" style={{width:'100%',padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white'}}/>
+        </div>
+      </InputModal>
+
+      <InputModal open={mEditNomor} onClose={()=>setMEditNomor(false)} title="Edit Nomor WA" onSubmit={handleEditNomor} submitText="Simpan">
+        <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+          <div>
+            <label style={{fontSize:'12px',color:'#64748b',marginBottom:'6px',display:'block',fontWeight:600}}>Nama</label>
+            <input type="text" value={editNomorForm.nama} onChange={e=>setEditNomorForm(p=>({...p,nama:e.target.value}))} className="inp" style={{width:'100%',padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white'}}/>
+          </div>
+          <div>
+            <label style={{fontSize:'12px',color:'#64748b',marginBottom:'6px',display:'block',fontWeight:600}}>Nomor</label>
+            <input type="tel" value={editNomorForm.nomor} onChange={e=>setEditNomorForm(p=>({...p,nomor:e.target.value}))} className="inp" style={{width:'100%',padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white',fontFamily:'monospace'}}/>
+          </div>
+        </div>
+      </InputModal>
+
+      <InputModal open={mVerify} onClose={()=>setMVerify(false)} title="Ajukan Verifikasi" onSubmit={handleVerifySubmit} submitText="Kirim">
+        <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+          <p style={{fontSize:'13px',color:'#94a3b8',lineHeight:1.5}}>Untuk menambah nomor WA, ajukan verifikasi terlebih dahulu.</p>
+          <div>
+            <label style={{fontSize:'12px',color:'#64748b',marginBottom:'6px',display:'block',fontWeight:600}}>Nama / Toko</label>
+            <input type="text" value={user?.name||''} readOnly className="inp" style={{width:'100%',padding:'12px',borderRadius:'12px',fontSize:'14px',color:'#94a3b8',background:'#1a1a1a'}}/>
+          </div>
+          <div>
+            <label style={{fontSize:'12px',color:'#64748b',marginBottom:'6px',display:'block',fontWeight:600}}>Deskripsi</label>
+            <textarea value={verifyDesc} onChange={e=>setVerifyDesc(e.target.value)} placeholder="Contoh: Saya ingin menjadi reseller..." className="inp" style={{width:'100%',padding:'12px',borderRadius:'12px',fontSize:'14px',color:'white',height:100,resize:'none'}}/>
+          </div>
+        </div>
+      </InputModal>
+
+      <ConfirmModal open={mConfirm.open} onClose={()=>setMConfirm({open:false,title:'',msg:'',onConfirm:null})} onConfirm={mConfirm.onConfirm} title={mConfirm.title} msg={mConfirm.msg} btnText="Ya, Lanjutkan"/>
+      <QrisPopup isOpen={mQris} onClose={()=>{setMQris(false);setQrisData(null);}} qrisData={qrisData} onSuccess={handlePaymentSuccess}/>
+      <SuccessPopup isOpen={mSuccess} onClose={()=>{setMSuccess(false);setTab('nomor');}}/>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<ToastProvider><App/></ToastProvider>);
+</script>
+</body>
+</html>
